@@ -87,12 +87,12 @@ button,.btn{font:inherit;cursor:pointer}
     <p id="vfmsg" class="vfmsg">Front three-quarter angle works best. Badges and lights help.</p>
   </div>
   <div class="acts">
-    <label class="btn pri" for="cam" id="camBtn">Take or choose photo</label>
-    <input id="cam" type="file" accept="image/jpeg,image/png,image/webp,image/*" hidden>
-    <button type="button" class="btn" id="upBtn">Open camera</button>
-    <input id="up" type="file" accept="image/*" capture="environment" hidden>
+    <label class="btn pri" for="cam" id="camBtn">Take photo</label>
+    <input id="cam" type="file" accept="image/*" capture="environment" hidden>
+    <label class="btn" for="up" id="upBtn">Choose photo</label>
+    <input id="up" type="file" accept="image/*" hidden>
   </div>
-  <p class="hint"><b>Open camera</b> gives a live viewfinder (allow camera access when asked). <b>Take or choose photo</b> uses your phone's own camera or gallery.</p>
+  <p class="hint"><b>Take photo</b> opens your camera. <b>Choose photo</b> picks one from your gallery. Front three-quarter shots work best.</p>
   <form id="regf" class="regf" autocomplete="off">
     <label for="reg">Or value by registration</label>
     <div class="row"><div class="plt"><span>UK</span><input id="reg" maxlength="8" placeholder="AB12 CDE" autocapitalize="characters" spellcheck="false" aria-label="Registration"></div><button class="btn pri" type="submit">Look up</button></div>
@@ -364,16 +364,7 @@ function noCam(){
   const b = document.createElement('button'); b.type = 'button'; b.textContent = 'pick or take a photo';
   b.onclick = () => $('up').click(); el.append(b);
 }
-$('upBtn').addEventListener('click', async () => {
-  if ($('upBtn').getAttribute('aria-disabled') === 'true') return;
-  if (!navigator.mediaDevices?.getUserMedia) return noCam();
-  try {
-    stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}, width:{ideal:1920}, height:{ideal:1080}}, audio:false});
-    const v = $('live'); v.srcObject = stream; await v.play();
-    vf.classList.add('live'); $('shut').hidden = false;
-    status('Line up the vehicle and tap the shutter.');
-  } catch(e){ stopCam(); noCam(); }
-});
+
 $('camx').addEventListener('click', () => { stopCam(); status(''); });
 $('snap').addEventListener('click', () => {
   const v = $('live'); if (!v.videoWidth) return;
