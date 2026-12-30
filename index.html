@@ -163,6 +163,13 @@ input[type=range]{width:100%;margin:20px 0 4px;height:44px;accent-color:var(--y)
 .skel{color:var(--mute)}
 .kind{min-height:48px;font:inherit;font-size:16px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);flex:0 0 auto}
 .regman .kind{border-color:#2d3135;background:#0d0e10;color:#f1f1ec}
+.hist10{margin-top:18px}
+.hist10 h2{font-size:28px;font-weight:800;margin-bottom:4px}
+#hchart{display:block;width:100%;height:200px;margin-top:10px}
+.hstats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:10px;margin-top:12px;border-top:1px solid var(--line);padding-top:14px}
+.hstats span{display:block;font-size:13px;color:var(--mute);font-weight:600}
+.hstats b{font-size:clamp(18px,4vw,22px)}
+.hstats .down{color:var(--red)}
 .shop{margin-top:18px}
 .shop h2{font-size:28px;font-weight:800;margin-bottom:12px}
 .shop>label{display:block;font-weight:600;font-size:15px;margin-bottom:6px}
@@ -208,6 +215,13 @@ input[type=range]{width:100%;margin:20px 0 4px;height:44px;accent-color:var(--y)
         <div><span>Dealer price</span><b id="dealer">—</b></div>
       </div>
     </div>
+  </div>
+  <div class="card hist10" id="histC" hidden>
+    <h2>Value over the last 10 years</h2>
+    <p class="lbl" id="histSub"></p>
+    <svg id="hchart" role="img" aria-label="Estimated value by year"></svg>
+    <div class="hstats" id="hstats"></div>
+    <p class="note">Estimated by Claude from past price guides, old listings and how this model usually depreciates. Older prices are approximate.</p>
   </div>
   <div class="newp">
     <div class="card"><p class="lbl" id="wnL">Price when new</p><h3 id="wn">—</h3><p id="wnN"></p></div>
@@ -394,8 +408,8 @@ ${S.car}
 ${extra}
 Look up current UK prices and listings if you can. Assume good condition, full service history, private sale.
 Reply with only one JSON object, like this:
-{"year":2018,"rrp_when_new":{"low":30000,"high":34000,"note":"short note on trims"},"new_today":{"available":true,"name":"2026 Volkswagen Golf GTI","from":38000,"to":42000,"note":""},"used":${used},"by_year":[{"year":2015,"mid":0},{"year":2016,"mid":0}],"trade_ratio":0.82,"dealer_ratio":1.12,"summary":"","watch_for":["",""],"sources":[{"title":"","url":"https://"}]}
-Rules: "used" values are for the year stated, at exactly those mileages, and mid must fall as mileage rises. If the model is no longer sold new, set new_today.available false, put the nearest current equivalent or successor in name with its prices, or null name if there is none. by_year gives the private mid price at ${K().def} miles for each model year of this model (same name, any generation) from 8 years before to 8 years after the year stated, skipping years it was not sold and years after ${now.getFullYear()}; include the year stated. trade_ratio is a typical part-exchange offer divided by private mid; dealer_ratio is typical forecourt price divided by private mid. summary is 1-2 sentences on how this ${n} holds its value. watch_for is 3 common faults or checks, each under 12 words. sources: up to 3 real pages you used, or [].`;
+{"year":2018,"rrp_when_new":{"low":30000,"high":34000,"note":"short note on trims"},"new_today":{"available":true,"name":"2026 Volkswagen Golf GTI","from":38000,"to":42000,"note":""},"used":${used},"by_year":[{"year":2015,"mid":0},{"year":2016,"mid":0}],"history":[{"year":2018,"value":0},{"year":2019,"value":0}],"trade_ratio":0.82,"dealer_ratio":1.12,"summary":"","watch_for":["",""],"sources":[{"title":"","url":"https://"}]}
+Rules: "used" values are for the year stated, at exactly those mileages, and mid must fall as mileage rises. If the model is no longer sold new, set new_today.available false, put the nearest current equivalent or successor in name with its prices, or null name if there is none. history traces what this exact car (the year stated) was worth in each calendar year from the year it was first sold (or ${now.getFullYear()-10} if later) up to ${now.getFullYear()}: the typical UK private-sale price at the time, at the mileage usual for its age then; for its first year use the new price. Base it on past price guides, archived listings and this model's known depreciation; the last value must match today's value at average mileage. by_year gives the private mid price at ${K().def} miles for each model year of this model (same name, any generation) from 8 years before to 8 years after the year stated, skipping years it was not sold and years after ${now.getFullYear()}; include the year stated. trade_ratio is a typical part-exchange offer divided by private mid; dealer_ratio is typical forecourt price divided by private mid. summary is 1-2 sentences on how this ${n} holds its value. watch_for is 3 common faults or checks, each under 12 words. sources: up to 3 real pages you used, or [].`;
 };
 
 async function identify(blob){
@@ -574,6 +588,46 @@ $('agenote').addEventListener('click', e => {
   S.year = null; renderId(); value();
 });
 
+/* ---------- 10-year price history ---------- */
+function histPts(){
+  const seen = new Set();
+  return (Array.isArray(S.val?.history) ? S.val.history : []).map(p => ({y:num(p?.year), v:num(p?.value)}))
+    .filter(p => p.y && p.v > 0 && p.y <= now.getFullYear() && !seen.has(p.y) && seen.add(p.y)).sort((a,b) => a.y - b.y).slice(-11);
+}
+function renderHistory(){
+  const p = histPts();
+  $('histC').hidden = p.length < 2;
+  if (p.length < 2) return;
+  const f = p[0], l = p[p.length-1], lost = f.v - l.v, yrs = l.y - f.y;
+  const pct = lost / f.v * 100, per = yrs ? (1 - Math.pow(l.v / f.v, 1 / yrs)) * 100 : 0;
+  let big = null;
+  for (let i = 1; i < p.length; i++){ const d = p[i-1].v - p[i].v; if (!big || d > big.d) big = {d, a:p[i-1].y, b:p[i].y}; }
+  $('histSub').textContent = 'For a ' + (baseYear() || '') + ' ' + (S.override || [S.id?.make, S.id?.model].filter(Boolean).join(' ')) + ', from ' + f.y + ' to ' + l.y;
+  const stat = (t, v, c) => `<div><span>${t}</span><b class="${c || ''}">${v}</b></div>`;
+  $('hstats').innerHTML = [
+    stat(lost >= 0 ? 'Value lost since ' + f.y : 'Value gained since ' + f.y, esc(fmt(Math.abs(lost))) + ' (' + Math.abs(pct).toFixed(0) + '%)', lost >= 0 ? 'down' : ''),
+    stat('Average per year', (per >= 0 ? '\u2212' : '+') + Math.abs(per).toFixed(1) + '%'),
+    big && big.d > 0 ? stat('Biggest drop', esc(big.a) + '\u2013' + esc(big.b) + ': ' + esc(fmt(big.d))) : ''
+  ].join('');
+  drawHistory();
+}
+function drawHistory(){
+  const svg = $('hchart'), p = histPts();
+  if (p.length < 2 || $('histC').hidden) return;
+  const w = svg.clientWidth || 320, h = 200;
+  svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+  const L = 10, R = 10, T = 28, B = 26, top = Math.max(...p.map(q => q.v)) * 1.08;
+  const X = i => L + (w - L - R) * i / (p.length - 1), Y = v => T + (h - T - B) * (1 - v / top);
+  const line = p.map((q,i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(q.v).toFixed(1)).join('');
+  const area = line + `L${X(p.length-1).toFixed(1)} ${h-B}L${X(0).toFixed(1)} ${h-B}Z`;
+  const step = w < 420 && p.length > 6 ? 2 : 1;
+  const ticks = p.map((q,i) => (i % step && i !== p.length-1) ? '' : `<text x="${X(i)}" y="${h-6}" font-size="13" fill="currentColor" opacity=".6" text-anchor="${i===0?'start':i===p.length-1?'end':'middle'}">${esc(q.y)}</text>`).join('');
+  const dots = p.map((q,i) => `<circle cx="${X(i)}" cy="${Y(q.v)}" r="${i===0||i===p.length-1?6:4}" fill="${i===p.length-1?'#ffd21f':'currentColor'}" stroke="currentColor" stroke-width="2"/>`).join('');
+  const lab = (i, a) => `<text x="${X(i)}" y="${Y(p[i].v) - 12}" font-size="14" font-weight="700" fill="currentColor" text-anchor="${a}">${esc(fmt(p[i].v))}</text>`;
+  svg.innerHTML = `<path d="${area}" fill="#ffd21f" fill-opacity=".25"/><path d="${line}" fill="none" stroke="currentColor" stroke-width="2.5"/>${dots}${lab(0,'start')}${lab(p.length-1,'end')}${ticks}`;
+}
+const ro2 = new ResizeObserver(drawHistory); ro2.observe($('hchart'));
+
 /* ---------- maths ---------- */
 function at(m){
   const u = S.val.used, f = u[0], l = u[u.length-1];
@@ -630,7 +684,7 @@ function renderVal(){
     $('rng').textContent = 'Working out prices';
     ['trade','priv','dealer','wn','nt'].forEach(i => $(i).textContent = '—');
     ['wnN','ntN'].forEach(i => $(i).textContent = '');
-    $('moreC').hidden = true; draw(); renderLinks(); return;
+    $('moreC').hidden = true; $('histC').hidden = true; draw(); renderLinks(); return;
   }
   const v = at(m), r = S.val;
   $('mid').className = 'big';
@@ -652,7 +706,7 @@ function renderVal(){
   const src = (Array.isArray(r.sources) ? r.sources : []).filter(s => typeof s?.url === 'string' && s.url.startsWith('https://') && s.url.length > 10).slice(0,3);
   $('src').innerHTML = src.length ? 'Sources: ' + src.map(s => `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title || new URL(s.url).hostname)}</a>`).join('') : '';
   $('moreC').hidden = !(r.summary || $('watch').children.length);
-  draw(); renderLinks();
+  draw(); renderLinks(); renderHistory();
 }
 
 function draw(){
