@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Car Snap</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eeede8,#111315);--ink:light-dark(#141618,#f1f1ec);--card:light-dark(#fff,#1b1e21);--line:light-dark(#d8d7d0,#2d3135);--mute:light-dark(#5b6066,#9ba1a7);--y:#ffd21f;--tar:#16181b;--red:light-dark(#b42318,#ff7a6b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.big,.plate{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+.scroll{overflow-x:auto}
+button,.btn{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--tar);color:#f1f1ec;padding:14px 0}
+.top .wrap{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.plate{background:var(--y);color:#111;font-size:30px;font-weight:800;letter-spacing:.04em;padding:4px 14px 2px;border-radius:6px;border:2px solid #111;box-shadow:0 0 0 2px var(--y)}
+.tag{color:#c9ccd0;font-size:16px}
+</style>
+<header class="top"><div class="wrap"><span class="plate">CAR SNAP</span><span class="tag">Snap any car or motorbike. Get what it is and what it's worth.</span></div></header>
+
+<style>
+.finder{background:var(--tar);padding:6px 0 22px}
+.vf{position:relative;height:min(52vh,520px);min-height:260px;border-radius:14px;overflow:hidden;background:radial-gradient(120% 90% at 50% 40%,#262a2f,#0d0e10);display:grid;place-items:center}
+.vf img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none}
+.vf.has img{display:block}
+.vf video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none;background:#000}
+.vf.live video{display:block}.vf.live img,.vf.live svg,.vf.live .vfmsg{display:none!important}
+.shut{position:absolute;left:0;right:0;bottom:18px;z-index:3;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:0 22px}
+.shut[hidden]{display:none}
+#snap{width:76px;height:76px;border-radius:50%;background:#fff;border:6px solid var(--y);box-shadow:0 0 0 3px #111}
+#snap:active{transform:scale(.92)}
+#camx{justify-self:start;background:rgba(0,0,0,.55);color:#fff;border:0;border-radius:999px;min-height:44px;padding:0 16px;font-weight:700}.vf.has svg,.vf.has .vfmsg{display:none}
+.vf svg{width:min(70%,420px);height:auto}
+.vfmsg{position:absolute;bottom:16px;left:16px;right:16px;margin:0;text-align:center;color:#c9ccd0;font-size:15px}
+.cn{position:absolute;width:34px;height:34px;border:4px solid var(--y);z-index:2}
+.cn.a{top:14px;left:14px;border-right:0;border-bottom:0;border-radius:8px 0 0 0}
+.cn.b{top:14px;right:14px;border-left:0;border-bottom:0;border-radius:0 8px 0 0}
+.cn.c{bottom:14px;left:14px;border-right:0;border-top:0;border-radius:0 0 0 8px}
+.cn.d{bottom:14px;right:14px;border-left:0;border-top:0;border-radius:0 0 8px 0}
+.scan{position:absolute;left:0;right:0;top:0;height:3px;background:var(--y);box-shadow:0 0 18px 4px rgba(255,210,31,.6);display:none;z-index:1}
+.vf.busy .scan{display:block;animation:sweep 1.8s ease-in-out infinite alternate}
+.vf.busy img{filter:saturate(.6) brightness(.85)}
+@keyframes sweep{to{top:calc(100% - 3px)}}
+.acts{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 22px;border-radius:999px;border:2px solid currentColor;background:transparent;color:inherit;font-weight:700;font-size:17px}
+.finder .btn{color:#f1f1ec}
+.btn.pri,.finder .btn.pri{background:var(--y);border-color:var(--y);color:#111}
+.acts .btn{flex:1 1 160px}
+.btn[aria-disabled=true]{opacity:.45;pointer-events:none}
+.regf,.regman{margin-top:20px;border-top:1px solid #2d3135;padding-top:16px}
+.regf label{display:block;color:#f1f1ec;font-weight:700;font-size:17px;margin-bottom:8px}
+.finder .row{display:flex;gap:10px;flex-wrap:wrap}
+.plt{flex:1 1 220px;display:flex;border-radius:8px;overflow:hidden;border:2px solid #111;background:var(--y);min-height:56px}
+.plt span{background:#0b3d91;color:#fff;font-weight:700;font-size:13px;display:grid;place-items:end center;padding:0 8px 6px;width:38px}
+.plt input{flex:1;width:100%;border:0;background:transparent;color:#111;font:800 30px/1 "Barlow Condensed",sans-serif;letter-spacing:.08em;text-transform:uppercase;text-align:center;padding:0 8px}
+.plt input::placeholder{color:#111;opacity:.3}
+.plt:focus-within{outline:3px solid #f1f1ec;outline-offset:2px}.plt input:focus-visible{outline:0}
+.regmsg,.regman p{color:#c9ccd0;margin:10px 0 0;font-size:15px}
+.regman p:first-child{margin:0 0 10px;color:#f1f1ec}
+.regman input{flex:1 1 220px;min-height:48px;font:inherit;font-size:16px;padding:0 14px;border-radius:10px;border:1px solid #2d3135;background:#0d0e10;color:#f1f1ec}
+.regman .off a{color:var(--y)}
+.hint{color:#9ba1a7;font-size:14px;margin:10px 0 0}.hint b{color:#f1f1ec}
+.status{color:#c9ccd0;margin:12px 0 0;min-height:1.5em;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.status.err{color:#ffb4a8}
+.status button{background:none;border:0;color:var(--y);font-weight:700;text-decoration:underline;padding:6px 0}
+</style>
+<section class="finder"><div class="wrap">
+  <div id="vf" class="vf">
+    <span class="cn a"></span><span class="cn b"></span><span class="cn c"></span><span class="cn d"></span>
+    <img id="shot" alt="Your car photo">
+    <video id="live" playsinline muted aria-label="Camera preview"></video>
+    <div id="shut" class="shut" hidden><button type="button" id="camx">Cancel</button><button type="button" id="snap" aria-label="Take picture"></button><span></span></div>
+    <svg viewBox="0 0 244 100" aria-hidden="true"><path d="M14 72V60q2-10 16-13l44-5q24-20 54-22l38 1q18 2 34 20l22 5q8 3 8 14v12z" fill="none" stroke="#ffd21f" stroke-opacity=".55" stroke-width="2.5" stroke-linejoin="round"/><path d="M86 42q16-13 40-15h12v15zM146 27h18q14 2 26 15h-44z" fill="#ffd21f" fill-opacity=".12" stroke="#ffd21f" stroke-opacity=".4" stroke-width="2"/><circle cx="62" cy="72" r="15" fill="#16181b" stroke="#ffd21f" stroke-opacity=".7" stroke-width="2.5"/><circle cx="192" cy="72" r="15" fill="#16181b" stroke="#ffd21f" stroke-opacity=".7" stroke-width="2.5"/><circle cx="62" cy="72" r="6" fill="#ffd21f" fill-opacity=".5"/><circle cx="192" cy="72" r="6" fill="#ffd21f" fill-opacity=".5"/></svg>
+    <div id="scan" class="scan"></div>
+    <p id="vfmsg" class="vfmsg">Front three-quarter angle works best. Badges and lights help.</p>
+  </div>
+  <div class="acts">
+    <label class="btn pri" for="cam" id="camBtn">Take or choose photo</label>
+    <input id="cam" type="file" accept="image/jpeg,image/png,image/webp,image/*" hidden>
+    <button type="button" class="btn" id="upBtn">Open camera</button>
+    <input id="up" type="file" accept="image/*" capture="environment" hidden>
+  </div>
+  <p class="hint"><b>Open camera</b> gives a live viewfinder (allow camera access when asked). <b>Take or choose photo</b> uses your phone's own camera or gallery.</p>
+  <form id="regf" class="regf" autocomplete="off">
+    <label for="reg">Or value by registration</label>
+    <div class="row"><div class="plt"><span>UK</span><input id="reg" maxlength="8" placeholder="AB12 CDE" autocapitalize="characters" spellcheck="false" aria-label="Registration"></div><button class="btn pri" type="submit">Look up</button></div>
+    <p id="regmsg" class="regmsg"></p>
+  </form>
+  <form id="regman" class="regman" hidden>
+    <p id="regmanmsg"></p>
+    <div class="row"><select id="regkind" class="kind" aria-label="Vehicle type"><option value="car">Car</option><option value="bike">Motorbike</option></select><input id="regcar" placeholder="e.g. 2018 Ford Fiesta ST-2" aria-label="Make and model"><button class="btn pri" type="submit">Value it</button></div>
+    <p class="off">Free official checks (type the reg in there): <a href="https://www.gov.uk/get-vehicle-information-from-dvla" target="_blank" rel="noopener">DVLA vehicle details</a> · <a href="https://www.gov.uk/check-mot-history" target="_blank" rel="noopener">MOT history</a></p>
+  </form>
+  <p id="status" class="status" role="status" aria-live="polite"></p>
+</div></section>
+
+<style>
+.res{padding:26px 0 10px}
+.grid{display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.grid{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
+.kicker{color:var(--mute);font-weight:600;margin:0 0 4px}
+#name{font-size:clamp(34px,7vw,50px);font-weight:800}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.chip{border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:14px;font-weight:600}
+.chip.age{background:var(--y);border-color:var(--y);color:#111}
+.conf{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px;color:var(--mute)}
+.meter{height:8px;border-radius:9px;background:var(--line);overflow:hidden}.meter i{display:block;height:100%;width:0;background:var(--ink);transition:width .5s}
+.conf b{color:var(--ink)}
+.clues{margin:14px 0 0;padding-left:20px;color:var(--mute)}
+.clues li{margin:2px 0}
+.alts{margin:12px 0 0;font-size:15px}
+.alts b{font-weight:700}
+.fix{margin-top:18px;border-top:1px solid var(--line);padding-top:16px}
+.fix label{display:block;font-weight:600;font-size:15px;margin-bottom:6px}
+.fix .row{display:flex;gap:8px;flex-wrap:wrap}
+.fix input{flex:1 1 220px;min-height:48px;font:inherit;font-size:16px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.fix .btn{min-height:48px}
+.lbl{margin:0;color:var(--mute);font-weight:600}
+.lbl b{color:var(--ink)}
+.big{font-size:clamp(52px,12vw,76px);font-weight:800;margin:4px 0 2px}
+.rng{margin:0;color:var(--mute)}
+input[type=range]{width:100%;margin:20px 0 4px;height:44px;accent-color:var(--y);background:transparent}
+.avg{margin:0;font-size:14px;color:var(--mute)}
+.age{margin-top:18px;border-top:1px solid var(--line);padding-top:14px}
+.agehd{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-weight:600}
+.agehd label{color:var(--mute)}
+.agehd select{min-width:110px;padding:0 10px;min-height:44px;font:inherit;font-size:18px;font-weight:700;text-align:center;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.agehd b{color:var(--mute);font-weight:600}
+.agehd button,#agenote button{background:none;border:0;color:inherit;text-decoration:underline;font:inherit;font-weight:700;min-height:44px;padding:0 4px}
+.agehd select{min-height:44px;font:inherit;font-size:18px;font-weight:700;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+#agenote{margin-top:6px}
+.presets{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 0}
+.presets button,.seg button{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);font-weight:600;font-size:15px}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin:16px 0 0;align-items:center}
+.seg span{font-size:14px;color:var(--mute);margin-right:4px}
+.seg button[aria-checked=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#curve{display:block;width:100%;height:150px;margin-top:14px}
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px;border-top:1px solid var(--line);padding-top:14px}
+.trio span{display:block;font-size:13px;color:var(--mute);font-weight:600}
+.trio b{font-size:clamp(17px,4vw,22px)}
+.trio .mid b{background:var(--y);color:#111;padding:0 6px;border-radius:4px}
+.newp{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:18px;margin-top:18px}
+.newp h3{font-size:26px;font-weight:800;margin:4px 0}
+.newp p{margin:0;color:var(--mute)}
+.more{margin-top:18px}
+.more h2{font-size:28px;font-weight:800;margin-bottom:8px}
+.more ul{margin:0;padding-left:20px}
+.src{font-size:14px;color:var(--mute);margin:14px 0 0;display:flex;flex-wrap:wrap;gap:6px 14px}
+.src a{color:inherit}
+.skel{color:var(--mute)}
+.kind{min-height:48px;font:inherit;font-size:16px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);flex:0 0 auto}
+.regman .kind{border-color:#2d3135;background:#0d0e10;color:#f1f1ec}
+.shop{margin-top:18px}
+.shop h2{font-size:28px;font-weight:800;margin-bottom:12px}
+.shop>label{display:block;font-weight:600;font-size:15px;margin-bottom:6px}
+#kw{width:100%;min-height:48px;font:inherit;font-size:16px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.tick{display:flex;align-items:center;gap:10px;min-height:44px;margin-top:6px;font-size:15px}
+.tick input{width:22px;height:22px;accent-color:var(--y)}
+.links{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px;margin-top:12px}
+.links a{display:flex;flex-direction:column;justify-content:center;min-height:64px;padding:10px 16px;border-radius:12px;border:2px solid var(--ink);color:var(--ink);text-decoration:none;font-weight:700;font-size:18px}
+.links a span{font-weight:500;font-size:14px;color:var(--mute);overflow-wrap:anywhere}
+.links a:first-child{background:var(--y);border-color:var(--y);color:#111}.links a:first-child span{color:#333}
+.note{font-size:14px;color:var(--mute);margin:10px 0 0}
+</style>
+<section id="res" class="res" hidden><div class="wrap">
+  <div class="grid">
+    <div class="card">
+      <p class="kicker" id="gen"></p>
+      <h1 id="name"></h1>
+      <div id="chips" class="chips"></div>
+      <div class="conf" id="confrow"><span>Match</span><div class="meter"><i id="confbar"></i></div><b id="confn"></b></div>
+      <ul id="clues" class="clues"></ul>
+      <div id="alts" class="alts"></div>
+      <form id="fix" class="fix">
+        <label for="car">Not quite right? Edit the car and revalue</label>
+        <div class="row"><select id="fixkind" class="kind" aria-label="Vehicle type"><option value="car">Car</option><option value="bike">Motorbike</option></select><input id="car" autocomplete="off" placeholder="e.g. 2018 Ford Fiesta ST-2 1.5"><button class="btn" type="submit">Revalue</button></div>
+      </form>
+    </div>
+    <div class="card">
+      <p class="lbl">Used value at <b id="mlab">100,000 miles</b></p>
+      <p class="big" id="mid">…</p>
+      <p class="rng" id="rng">Working out prices</p>
+      <input type="range" id="miles" min="0" max="250000" step="1000" value="100000" aria-label="Mileage">
+      <p class="avg" id="avg"></p>
+      <div class="presets" id="presets"></div>
+      <div class="age">
+        <div class="agehd"><label for="yearsel">Year</label><select id="yearsel"></select><b id="ageyr"></b><button type="button" id="agereset" hidden>Reset</button></div>
+        <p class="avg" id="agenote"></p>
+      </div>
+      <div class="seg" id="cond" role="radiogroup" aria-label="Condition"></div>
+      <svg id="curve" role="img" aria-label="Value against mileage"></svg>
+      <div class="trio">
+        <div><span>Trade-in</span><b id="trade">—</b></div>
+        <div class="mid"><span>Private sale</span><b id="priv">—</b></div>
+        <div><span>Dealer price</span><b id="dealer">—</b></div>
+      </div>
+    </div>
+  </div>
+  <div class="newp">
+    <div class="card"><p class="lbl" id="wnL">Price when new</p><h3 id="wn">—</h3><p id="wnN"></p></div>
+    <div class="card"><p class="lbl">Buying new today</p><h3 id="nt">—</h3><p id="ntN"></p></div>
+  </div>
+  <div class="card shop">
+    <h2>Find one for sale</h2>
+    <label for="kw">Add your own search words (optional)</label>
+    <input id="kw" autocomplete="off" placeholder="e.g. manual, red, full service history">
+    <label class="tick"><input type="checkbox" id="yr" checked> Same year (give or take one on AutoTrader)</label>
+    <div class="links" id="links"></div>
+    <p class="note">Opens each site's own search. Results depend on what's listed today.</p>
+  </div>
+  <div class="card more" id="moreC" hidden>
+    <p id="sum" style="margin:0 0 16px;font-size:17px"></p>
+    <h2>Check before you buy</h2>
+    <ul id="watch"></ul>
+    <p id="src" class="src"></p>
+  </div>
+</div></section>
+
+<style>
+.garage{padding:26px 0 10px}
+.garage .head{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.garage h2{font-size:30px;font-weight:800}
+.garage .head button{background:none;border:0;color:var(--mute);text-decoration:underline;min-height:44px;font-size:15px}
+.hist{display:flex;gap:12px;padding:12px 0 8px;scroll-snap-type:x mandatory}
+.hist button{flex:none;width:170px;scroll-snap-align:start;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:0;overflow:hidden;color:var(--ink)}
+.hist .pt{display:grid;place-items:center;height:100px;background:var(--y);color:#111;font:800 24px "Barlow Condensed",sans-serif;letter-spacing:.06em}
+.hist img{display:block;width:100%;height:100px;object-fit:cover;background:var(--tar)}
+.hist div{padding:8px 10px 10px;font-size:14px;line-height:1.3}
+.hist b{display:block;font-size:15px}
+.empty{color:var(--mute);margin:8px 0}
+footer{padding:22px 0 40px;color:var(--mute);font-size:14px}
+</style>
+<section class="garage"><div class="wrap">
+  <div class="head"><h2>Recent snaps</h2><button id="clear" type="button" hidden>Clear</button></div>
+  <div id="hist" class="hist scroll"></div>
+  <p id="empty" class="empty">Cars you snap appear here, on this device only.</p>
+</div></section>
+<footer><div class="wrap">Prices are AI estimates made by Claude for the UK market in pounds, assuming good condition and full service history. They're a guide, not a formal valuation: check a valuation service or real listings before you buy or sell.</div></footer>
+
+<script>
+{
+const $ = i => document.getElementById(i);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num = v => { const n = Number(v); return isFinite(n) ? n : null; };
+const fmt = n => { if (n == null || !isFinite(n)) return '—'; const r = n >= 2000 ? Math.round(n/50)*50 : Math.round(n/10)*10; return '£' + r.toLocaleString('en-GB'); };
+const COND = {excellent:[1.08,'Excellent'], good:[1,'Good'], fair:[.88,'Fair'], poor:[.72,'Poor']};
+const KIND = {
+  car:{noun:'car', max:250000, def:100000, avg:7500, pre:[30000,60000,100000,150000,200000], pts:[10000,30000,60000,100000,150000,200000,250000], ticks:[0,50000,100000,150000,200000,250000]},
+  bike:{noun:'motorbike', max:100000, def:20000, avg:3000, pre:[5000,10000,20000,40000,60000], pts:[2000,5000,10000,20000,35000,50000,75000,100000], ticks:[0,20000,40000,60000,80000,100000]}
+};
+const K = () => KIND[S.kind] || KIND.car;
+function setKind(k){ k = KIND[k] ? k : 'car'; if (k !== (S.kind || 'car')) S.miles = KIND[k].def; S.kind = k; }
+const KEY = 'carsnap.v1';
+const now = new Date();
+const today = now.getFullYear() + '-' + String(now.getMonth()+1).padStart(2,'0') + '-' + String(now.getDate()).padStart(2,'0');
+
+let S = {id:null, val:null, car:'', override:'', miles:100000, cond:'good', thumb:null, t:0};
+let sample = null, caps = null, ctl = null, last = null, photoURL = null;
+
+/* Talks to this site's own /api/claude function, which calls Claude with the owner's API key. */
+const CODE_KEY = 'carsnap.code';
+const getCode = () => { try { return localStorage.getItem(CODE_KEY) || ''; } catch { return ''; } };
+const b64 = b => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = no; r.readAsDataURL(b); });
+const api = {
+  async json(prompt, opts = {}){
+    const body = {prompt, webSearch: !!opts.webSearch};
+    if (opts.images){ const b = [].concat(opts.images)[0]; body.image = {media_type: b.type || 'image/jpeg', data: await b64(b)}; }
+    let r;
+    try { r = await fetch('/api/claude', {method:'POST', headers:{'content-type':'application/json', 'x-access-code':getCode()}, body:JSON.stringify(body), signal:opts.signal}); }
+    catch(e){ throw {code: e?.name === 'AbortError' ? 'cancelled' : 'upstream_error'}; }
+    let d = {}; try { d = await r.json(); } catch {}
+    if (r.status === 401) throw {code:'unauthorized'};
+    if (r.status === 429) throw {code:'rate_limited'};
+    if (r.status === 413) throw {code:'image_rejected'};
+    if (!r.ok) throw {code: d.code || 'upstream_error', message: d.error};
+    return d.json;
+  },
+  limits: async () => ({images:{maxCount:1}, webSearch:true})
+};
+const sp = Promise.resolve(api);
+sp.then(async s => {
+  sample = s;
+  if (!s) return off('Open Car Snap inside Claude to identify cars.');
+  caps = await s.limits().catch(() => null);
+  if (!caps?.images) off('Photo analysis isn\u2019t available in this view.');
+});
+function off(msg){ $('vfmsg').textContent = msg; ['camBtn','upBtn'].forEach(i => $(i).setAttribute('aria-disabled','true')); }
+
+function status(msg, err, retry){
+  const el = $('status'); el.className = 'status' + (err ? ' err' : ''); el.textContent = msg || '';
+  if (retry){ const b = document.createElement('button'); b.type='button'; b.textContent='Try again'; b.onclick = retry; el.append(b); }
+}
+const busy = on => $('vf').classList.toggle('busy', on);
+
+const ERR = {
+  not_granted:'Car Snap needs permission to use Claude. Reload and choose Allow.',
+  sampling_disabled:'Claude isn\u2019t available for this account.',
+  rate_limited:'Car Snap is busy or has hit its limit. Try again in a little while.',
+  out_of_credit:'Car Snap has run out of credit. Let the owner know.',
+  invalid_json:'Claude\u2019s answer came back garbled. Try again.',
+  image_rejected:'That photo couldn\u2019t be read. Try a JPEG or PNG.',
+  images_unavailable:'Photo analysis isn\u2019t available in this view.',
+  refused:'Claude couldn\u2019t help with that photo. Try another.',
+  session_expired:'Please sign in to Claude again.'
+};
+function fail(e, retry){
+  if (e?.code === 'cancelled') return;
+  if (e?.code === 'unauthorized'){
+    const c = window.prompt(getCode() ? 'That access code didn\u2019t work. Enter the Car Snap access code:' : 'Enter the Car Snap access code:');
+    if (c && c.trim()){ try { localStorage.setItem(CODE_KEY, c.trim()); } catch {} if (retry) retry(); }
+    else status('This Car Snap needs an access code. Ask the person who shared it.', true, retry);
+    return;
+  }
+  const hard = ['not_granted','sampling_disabled','not_declared','capability_disabled','capability_removed','images_unavailable'].includes(e?.code);
+  status(ERR[e?.code] || 'Something went wrong there.', true, hard ? null : retry);
+}
+
+/* ---------- photo ---------- */
+function loadImg(file){ return new Promise((ok, no) => { const u = URL.createObjectURL(file); const im = new Image(); im.onload = () => ok({im, u}); im.onerror = () => { URL.revokeObjectURL(u); no(); }; im.src = u; }); }
+function shrink(im, max, q, asURL){
+  const k = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight));
+  const c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth*k); c.height = Math.round(im.naturalHeight*k);
+  c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+  return asURL ? c.toDataURL('image/jpeg', q) : new Promise(r => c.toBlob(r, 'image/jpeg', q));
+}
+async function onFile(e){
+  const f = e.target.files?.[0]; e.target.value = '';
+  if (!f) return;
+  if (!sample) { await sp; if (!sample) return; }
+  ctl?.abort();
+  let blob = f, thumb = null;
+  try {
+    const {im, u} = await loadImg(f);
+    if (photoURL) URL.revokeObjectURL(photoURL);
+    photoURL = u;
+    blob = (await shrink(im, 1600, .88)) || f;
+    thumb = shrink(im, 480, .72, true);
+  } catch { status('That photo couldn\u2019t be opened. Try a JPEG or PNG.', true); return; }
+  S = {id:null, val:null, car:'', override:'', miles:S.miles, cond:S.cond, kind:S.kind, thumb, t:Date.now(), reg:'', regInfo:null, regSrc:null};
+  $('regman').hidden = true; $('regmsg').textContent = '';
+  showPhoto(photoURL);
+  $('res').hidden = true;
+  identify(blob);
+}
+$('cam').addEventListener('change', onFile);
+let stream = null;
+function stopCam(){ stream?.getTracks().forEach(t => t.stop()); stream = null; $('live').srcObject = null; vf.classList.remove('live'); $('shut').hidden = true; }
+function noCam(){
+  const el = $('status'); el.className = 'status';
+  el.textContent = 'The live camera isn\u2019t available (check the browser\u2019s camera permission). You can still ';
+  const b = document.createElement('button'); b.type = 'button'; b.textContent = 'pick or take a photo';
+  b.onclick = () => $('up').click(); el.append(b);
+}
+$('upBtn').addEventListener('click', async () => {
+  if ($('upBtn').getAttribute('aria-disabled') === 'true') return;
+  if (!navigator.mediaDevices?.getUserMedia) return noCam();
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}, width:{ideal:1920}, height:{ideal:1080}}, audio:false});
+    const v = $('live'); v.srcObject = stream; await v.play();
+    vf.classList.add('live'); $('shut').hidden = false;
+    status('Line up the vehicle and tap the shutter.');
+  } catch(e){ stopCam(); noCam(); }
+});
+$('camx').addEventListener('click', () => { stopCam(); status(''); });
+$('snap').addEventListener('click', () => {
+  const v = $('live'); if (!v.videoWidth) return;
+  const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight;
+  c.getContext('2d').drawImage(v, 0, 0);
+  c.toBlob(b => { stopCam(); if (b) onFile({target:{files:[new File([b], 'snap.jpg', {type:'image/jpeg'})], value:''}}); }, 'image/jpeg', .92);
+});
+$('up').addEventListener('change', onFile);
+const vf = $('vf');
+vf.addEventListener('dragover', e => e.preventDefault());
+vf.addEventListener('drop', e => { e.preventDefault(); const f = e.dataTransfer.files?.[0]; if (f) onFile({target:{files:[f], value:''}}); });
+function showPhoto(src){ const im = $('shot'); if (src){ im.src = src; vf.classList.add('has'); } else vf.classList.remove('has'); }
+
+/* ---------- Claude ---------- */
+const idPrompt = () => `You are an expert car spotter. Identify the vehicle in this photo as precisely as you can. Today is ${today}.
+Use every visual clue: badges, grille, headlight and tail-light shapes, wheels, body shape, trim details, and the age identifier of a UK number plate if visible (e.g. "18" or "68" means 2018). Never write out the full registration number.
+Reply with only one JSON object, like this example:
+{"is_vehicle":true,"type":"car","make":"Volkswagen","model":"Golf","variant":"GTI","generation":"Mk7.5","year_from":2017,"year_to":2020,"best_year":2018,"body":"5-door hatchback","colour":"Red","fuel":"Petrol","engine":"2.0 TSI 245PS","drivetrain":"FWD","confidence":82,"clues":["LED tail-lights with sweeping indicators","Red GTI grille stripe"],"alternatives":[{"name":"Golf R","why":"Same shape; R has quad exhausts"}],"note":""}
+Rules: type is "car" for cars and vans, or "motorbike" for motorcycles, scooters and mopeds. For a motorbike, body is the style (e.g. naked, sports, adventure, cruiser, scooter) and engine is like "689cc parallel twin". Use null for anything you cannot judge. confidence is 0-100 for make, model and generation together. best_year is your single best guess of the model year. 3-5 clues, each under 10 words. 0-2 alternatives. If there is no car, van or motorbike, or you really cannot tell, set is_vehicle to false and explain briefly in note.`;
+
+const valPrompt = () => {
+  const d = S.id || {};
+  const extra = S.override ? '' : [d.fuel && 'Fuel: '+d.fuel, d.engine && 'Engine: '+d.engine, d.drivetrain && 'Drive: '+d.drivetrain, d.body && 'Body: '+d.body].filter(Boolean).join('. ');
+  const n = K().noun, used = JSON.stringify(K().pts.map(m => ({miles:m, low:0, mid:0, high:0})));
+  return `You are a UK used-${n} valuation expert. Today is ${today}. Estimate current UK market prices in GBP for this ${n}:
+${S.car}
+${extra}
+Look up current UK prices and listings if you can. Assume good condition, full service history, private sale.
+Reply with only one JSON object, like this:
+{"year":2018,"rrp_when_new":{"low":30000,"high":34000,"note":"short note on trims"},"new_today":{"available":true,"name":"2026 Volkswagen Golf GTI","from":38000,"to":42000,"note":""},"used":${used},"by_year":[{"year":2015,"mid":0},{"year":2016,"mid":0}],"trade_ratio":0.82,"dealer_ratio":1.12,"summary":"","watch_for":["",""],"sources":[{"title":"","url":"https://"}]}
+Rules: "used" values are for the year stated, at exactly those mileages, and mid must fall as mileage rises. If the model is no longer sold new, set new_today.available false, put the nearest current equivalent or successor in name with its prices, or null name if there is none. by_year gives the private mid price at ${K().def} miles for each model year of this model (same name, any generation) from 8 years before to 8 years after the year stated, skipping years it was not sold and years after ${now.getFullYear()}; include the year stated. trade_ratio is a typical part-exchange offer divided by private mid; dealer_ratio is typical forecourt price divided by private mid. summary is 1-2 sentences on how this ${n} holds its value. watch_for is 3 common faults or checks, each under 12 words. sources: up to 3 real pages you used, or [].`;
+};
+
+async function identify(blob){
+  last = () => identify(blob);
+  ctl = new AbortController(); const sig = ctl.signal;
+  busy(true); status('Identifying the car\u2026');
+  try {
+    const id = await sample.json(idPrompt(), {images:[blob], signal:sig});
+    if (!id || typeof id !== 'object') throw {code:'invalid_json'};
+    S.id = id; S.override = ''; S.car = describe(id); setKind(id.type === 'motorbike' ? 'bike' : 'car');
+    busy(false);
+    if (id.is_vehicle === false){ status(id.note ? String(id.note) : 'Couldn\u2019t spot a car in that photo. Try another angle.', true); return; }
+    renderId(); renderVal(); $('res').hidden = false;
+    await value(sig);
+  } catch(e){ busy(false); fail(e, last); }
+}
+async function value(sig){
+  if (!sig){ ctl?.abort(); ctl = new AbortController(); sig = ctl.signal; }
+  last = () => value();
+  S.val = null; renderVal();
+  status('Checking UK prices\u2026 this can take up to a minute.');
+  try {
+    const opts = {signal:sig};
+    if (caps?.webSearch) opts.webSearch = true;
+    const v = await sample.json(valPrompt(), opts);
+    S.val = clean(v);
+    if (!S.val) throw {code:'invalid_json'};
+    status('');
+    renderVal(); save();
+  } catch(e){ fail(e, last); renderVal(); }
+}
+function describe(d){
+  return [d.best_year, d.make, d.model, d.variant, d.generation && '('+d.generation+')', d.body, d.engine].filter(x => x != null && x !== '').join(' ');
+}
+function clean(v){
+  if (!v || typeof v !== 'object') return null;
+  const used = (Array.isArray(v.used) ? v.used : []).map(p => {
+    const mid = num(p?.mid); return {miles:num(p?.miles), mid, low:num(p?.low) ?? (mid && mid*.9), high:num(p?.high) ?? (mid && mid*1.1)};
+  }).filter(p => p.miles != null && p.mid > 0).sort((a,b) => a.miles - b.miles);
+  if (!used.length) return null;
+  return {...v, used, trade_ratio: num(v.trade_ratio) || .8, dealer_ratio: num(v.dealer_ratio) || 1.12};
+}
+
+/* ---------- value by reg ---------- */
+const PREFIX = {A:1983,B:1984,C:1985,D:1986,E:1987,F:1988,G:1989,H:1990,J:1991,K:1992,L:1993,M:1994,N:1995,P:1996,R:1997,S:1998,T:1999,V:1999,W:2000,X:2000,Y:2001};
+const SUFFIX = {A:1963,B:1964,C:1965,D:1966,E:1967,F:1967,G:1968,H:1969,J:1970,K:1971,L:1972,M:1973,N:1974,P:1975,R:1976,S:1977,T:1978,V:1979,W:1980,X:1981,Y:1982};
+const AREA = {A:'Anglia',B:'Birmingham',C:'Wales',D:'Deeside and Shrewsbury',E:'Essex',F:'Forest and Fens',G:'Kent and Sussex',H:'Hampshire and Dorset',K:'Luton and Northampton',L:'London',M:'Manchester and Merseyside',N:'North East',O:'Oxford',P:'Preston and Carlisle',R:'Reading',S:'Scotland',V:'Severn Valley',W:'West of England',Y:'Yorkshire'};
+function decodeReg(raw){
+  const r = String(raw).toUpperCase().replace(/[^A-Z0-9]/g, ''); let m;
+  if ((m = r.match(/^([A-Z]{2})(\d{2})([A-Z]{3})$/))){
+    const n = +m[2]; const d = {r, pretty:m[1]+m[2]+' '+m[3], area:AREA[m[1][0]], how:'Age identifier '+m[2]};
+    if (n >= 51){ d.year = 2000+n-50; d.when = 'between Sep '+d.year+' and Feb '+(d.year+1); }
+    else if (n >= 2){ d.year = 2000+n; d.when = 'between Mar and Aug '+d.year; }
+    return d;
+  }
+  if ((m = r.match(/^([A-Z])(\d{1,3})([A-Z]{3})$/)) && PREFIX[m[1]]) return {r, pretty:m[1]+m[2]+' '+m[3], year:PREFIX[m[1]], when:'around '+PREFIX[m[1]], how:'Prefix letter '+m[1]};
+  if ((m = r.match(/^([A-Z]{3})(\d{1,3})([A-Z])$/)) && SUFFIX[m[3]]) return {r, pretty:m[1]+' '+m[2]+m[3], year:SUFFIX[m[3]], when:'around '+SUFFIX[m[3]], how:'Suffix letter '+m[3]};
+  return {r, pretty:r};
+}
+function regClues(d, x){
+  const c = [];
+  if (d.year) c.push(d.how+': first registered '+d.when);
+  if (d.area) c.push('First registered in the '+d.area+' area');
+  if (x?.source_title) c.push('Details from '+x.source_title);
+  if (d.year) c.push('Plates can move to newer cars, so it may be newer');
+  return c;
+}
+const regPrompt = d => `Find the make and model of the UK vehicle (car or motorbike) with registration ${d.pretty}. Today is ${today}.
+Search the web for this exact registration, for example vehicle check or MOT history pages, or for-sale listings that show it.
+Only report details you actually found on a page that shows this exact registration. Never guess from the plate format.
+Reply with only one JSON object, like this:
+{"found":true,"type":"car","make":"Ford","model":"Fiesta","variant":"ST-2","year":2018,"fuel":"Petrol","engine":"1.5 EcoBoost","colour":"Blue","body":"3-door hatchback","source_title":"","source_url":"https://","note":""}
+If you could not find it, reply {"found":false,"note":"short reason"}.`;
+
+function manual(d, why){
+  $('regman').hidden = false;
+  $('regmanmsg').textContent = (why ? 'Couldn\u2019t find the make and model for '+d.pretty+' online. ' : 'Type the make and model for '+d.pretty+'. ') + 'Add it below and Car Snap will value it' + (d.year ? ' as a '+d.year+' car.' : '.');
+  $('regcar').value = d.year ? d.year+' ' : '';
+  $('regcar').focus();
+  status('');
+}
+$('regf').addEventListener('submit', async e => {
+  e.preventDefault();
+  const d = decodeReg($('reg').value);
+  if (d.r.length < 2 || d.r.length > 7){ $('regmsg').textContent = 'Enter a UK registration, like AB12 CDE.'; return; }
+  $('reg').value = d.pretty;
+  if (!sample){ await sp; if (!sample) return; }
+  ctl?.abort(); ctl = new AbortController(); const sig = ctl.signal;
+  last = () => $('regf').requestSubmit();
+  $('regman').hidden = true; $('res').hidden = true; showPhoto(null);
+  $('vfmsg').textContent = 'Valuing '+d.pretty;
+  S = {id:null, val:null, car:'', override:'', miles:S.miles, cond:S.cond, kind:S.kind, thumb:null, t:Date.now(), reg:d.pretty, regInfo:d};
+  $('regmsg').textContent = d.year ? d.how+': first registered '+d.when+(d.area ? ', '+d.area+' area.' : '.') : 'This looks like a private or older plate, so it doesn\u2019t show the car\u2019s age.';
+  if (!caps?.webSearch){ manual(d); return; }
+  busy(true); status('Searching for '+d.pretty+'\u2026 this can take a minute.');
+  try {
+    const x = await sample.json(regPrompt(d), {webSearch:true, signal:sig});
+    busy(false);
+    if (!(x && x.found && x.make)) return manual(d, true);
+    const yr = num(x.year) || d.year || null;
+    setKind(x.type === 'motorbike' ? 'bike' : 'car');
+    S.regSrc = typeof x.source_url === 'string' && x.source_url.startsWith('https://') && x.source_url.length > 10 ? {url:x.source_url, title:x.source_title || 'source'} : null;
+    S.id = {is_vehicle:true, make:x.make, model:x.model, variant:x.variant, best_year:yr, fuel:x.fuel, engine:x.engine, colour:x.colour, body:x.body, confidence:null, clues:regClues(d, x), alternatives:[]};
+    S.car = describe(S.id);
+    renderId(); renderVal(); $('res').hidden = false;
+    await value(sig);
+  } catch(err){ busy(false); fail(err, last); }
+});
+$('regman').addEventListener('submit', e => {
+  e.preventDefault();
+  const t = $('regcar').value.trim(), d = S.regInfo || {};
+  if (!/[a-z]{2}/i.test(t)){ $('regcar').focus(); return; }
+  const y = t.match(/\b(19|20)\d{2}\b/);
+  setKind($('regkind').value);
+  S.override = t; S.car = t; S.regSrc = null;
+  S.id = {is_vehicle:true, best_year: y ? +y[0] : (d.year || null), confidence:null, clues:regClues(d), alternatives:[]};
+  $('regman').hidden = true;
+  renderId(); renderVal(); $('res').hidden = false;
+  value();
+});
+
+/* ---------- for-sale links ---------- */
+function renderLinks(){
+  const d = S.id || {};
+  const kw = ($('kw').value || '').replace(/[,;]+/g,' ').replace(/\s+/g,' ').trim();
+  const by = selYear();
+  const yr = $('yr').checked && by;
+  const base = S.override ? S.override : [d.make, d.model, d.variant].filter(Boolean).join(' ');
+  if (!base){ $('links').innerHTML = ''; return; }
+  const text = [S.override ? '' : (yr ? by : ''), base, kw].filter(Boolean).join(' ');
+  const at = new URLSearchParams();
+  if (!S.override && d.make){ at.set('make', d.make); if (d.model) at.set('model', d.model); }
+  const atKw = S.override ? [S.override, kw].filter(Boolean).join(' ') : [d.variant, kw].filter(Boolean).join(' ');
+  if (atKw) at.set('keywords', atKw);
+  if (yr && !S.override){ at.set('year-from', by - 1); at.set('year-to', by + 1); }
+  const L = [
+    ['AutoTrader', 'https://www.autotrader.co.uk/' + (S.kind === 'bike' ? 'bike' : 'car') + '-search?' + at],
+    ['eBay', 'https://www.ebay.co.uk/sch/i.html?' + new URLSearchParams({_nkw:text, _sacat:S.kind === 'bike' ? '422' : '9801'})],
+    ['Gumtree', 'https://www.gumtree.com/search?' + new URLSearchParams({search_category:S.kind === 'bike' ? 'motorbikes-scooters' : 'cars', q:text})]
+  ];
+  $('links').innerHTML = L.map(([n,u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${n}<span>${esc(text)}</span></a>`).join('');
+  S.kw = $('kw').value; S.yr = $('yr').checked;
+}
+$('kw').addEventListener('input', renderLinks);
+$('yr').addEventListener('change', renderLinks);
+
+/* ---------- age ---------- */
+const baseYear = () => num(S.val?.year) || num(S.id?.best_year) || null;
+const selYear = () => num(S.year) || baseYear();
+function yearCurve(){
+  return (Array.isArray(S.val?.by_year) ? S.val.by_year : []).map(p => ({y:num(p?.year), v:num(p?.mid)})).filter(p => p.y && p.v > 0).sort((a,b) => a.y - b.y);
+}
+function ageFactor(){
+  const b = baseYear(), y = selYear(), c = yearCurve();
+  if (!b || !y || y === b) return {f:1, ok:true};
+  if (c.length < 2) return {f:1, ok:false};
+  const val = t => { if (t <= c[0].y) return c[0].v; const l = c[c.length-1]; if (t >= l.y) return l.v; for (let i = 1; i < c.length; i++) if (t <= c[i].y) return c[i-1].v + (c[i].v - c[i-1].v) * (t - c[i-1].y) / (c[i].y - c[i-1].y); };
+  const ok = y >= c[0].y && y <= c[c.length-1].y;
+  return {f: val(y) / val(b), ok};
+}
+{ const ys = $('yearsel'); for (let y = now.getFullYear(); y >= 1950; y--) ys.add(new Option(y, y)); }
+function setYear(y){
+  y = Math.round(Number(y)); if (!isFinite(y)) return;
+  S.year = y === baseYear() ? null : y;
+  renderVal(); renderLinks();
+}
+$('yearsel').addEventListener('change', e => setYear(e.target.value));
+$('agereset').addEventListener('click', () => { S.year = null; renderVal(); renderLinks(); });
+$('agenote').addEventListener('click', e => {
+  if (!e.target.closest('button')) return;
+  const y = selYear(); if (!y || !sample) return;
+  const re = /\b(19|20)\d{2}\b/;
+  S.car = re.test(S.car) ? S.car.replace(re, y) : y + ' ' + S.car;
+  if (S.override) S.override = S.car;
+  if (S.id) S.id.best_year = y;
+  S.year = null; renderId(); value();
+});
+
+/* ---------- maths ---------- */
+function at(m){
+  const u = S.val.used, f = u[0], l = u[u.length-1];
+  const lerp = (a,b,t) => ({low:a.low+(b.low-a.low)*t, mid:a.mid+(b.mid-a.mid)*t, high:a.high+(b.high-a.high)*t});
+  if (m <= f.miles){ const k = 1 + .06*(1 - (f.miles ? m/f.miles : 1)); return {low:f.low*k, mid:f.mid*k, high:f.high*k}; }
+  if (m >= l.miles) return {low:l.low, mid:l.mid, high:l.high};
+  for (let i = 1; i < u.length; i++) if (m <= u[i].miles) return lerp(u[i-1], u[i], (m - u[i-1].miles) / (u[i].miles - u[i-1].miles));
+}
+
+/* ---------- render ---------- */
+function renderId(){
+  const d = S.id || {};
+  const name = S.override || [d.make, d.model, d.variant].filter(Boolean).join(' ') || 'Unknown vehicle';
+  $('name').textContent = name;
+  const yrs = d.year_from && d.year_to && d.year_from !== d.year_to ? d.year_from + '\u2013' + d.year_to : (d.year_from || d.best_year || '');
+  $('gen').textContent = S.reg ? 'Reg ' + S.reg + (d.best_year ? ' \u00b7 ' + d.best_year : '') : S.override ? 'Your correction' : [d.generation, yrs].filter(Boolean).join(' \u00b7 ');
+  const by = num(S.val?.year) || num(d.best_year);
+  const age = by ? Math.max(0, now.getFullYear() - by) : null;
+  const chips = [];
+  if (by) chips.push(`<span class="chip age">${esc(by)} \u00b7 ${age < 1 ? 'under a year' : '\u2248' + esc(age) + (age === 1 ? ' year' : ' years')} old</span>`);
+  if (!S.override) [d.fuel, d.body, d.engine, d.drivetrain, d.colour].filter(Boolean).forEach(c => chips.push(`<span class="chip">${esc(c)}</span>`));
+  $('chips').innerHTML = chips.join('');
+  const c = Math.max(0, Math.min(100, num(d.confidence) ?? 0));
+  $('confrow').hidden = d.confidence == null;
+  $('confbar').style.width = (S.override ? 100 : c) + '%';
+  $('confn').textContent = S.override ? 'Set by you' : c + '%';
+  $('clues').innerHTML = S.override && !S.reg ? '' : (Array.isArray(d.clues) ? d.clues : []).slice(0,5).map(x => `<li>${esc(x)}</li>`).join('');
+  const alts = S.override ? [] : (Array.isArray(d.alternatives) ? d.alternatives : []).slice(0,2).filter(a => a?.name);
+  $('alts').innerHTML = alts.length ? 'Could also be: ' + alts.map(a => `<b>${esc(a.name)}</b>${a.why ? ' (' + esc(a.why) + ')' : ''}`).join('; ') : S.regSrc ? `Found at <a href="${esc(S.regSrc.url)}" target="_blank" rel="noopener">${esc(S.regSrc.title)}</a>` : '';
+  $('car').value = S.car;
+  $('fixkind').value = S.kind || 'car';
+  renderLinks();
+}
+
+function renderVal(){
+  if (S.miles > K().max) S.miles = K().max;
+  const af = ageFactor();
+  const m = S.miles, k = COND[S.cond][0] * af.f;
+  $('miles').value = m;
+  $('mlab').textContent = m.toLocaleString('en-GB') + ' miles';
+  $('miles').max = K().max; if (S.miles > K().max) S.miles = K().max; $('miles').value = S.miles;
+  $('mlab').textContent = S.miles.toLocaleString('en-GB') + ' miles';
+  $('presets').innerHTML = K().pre.map(p => `<button type="button" data-m="${p}">${p/1000}k</button>`).join('');
+  $('cond').innerHTML = '<span>Condition</span>' + Object.entries(COND).map(([key,[,l]]) => `<button type="button" role="radio" data-c="${key}" aria-checked="${key === S.cond}">${l}</button>`).join('');
+  const by = selYear();
+  const age = by ? Math.max(0, now.getFullYear() - by) : null;
+  if (by) $('yearsel').value = by;
+  $('ageyr').textContent = age != null ? (age < 1 ? 'under a year old' : age + (age === 1 ? ' year old' : ' years old')) : '';
+  $('agereset').hidden = !S.year;
+  $('agenote').innerHTML = !S.year || !S.val ? (by && !S.year ? 'Estimated from ' + (S.reg ? 'the plate' : 'the photo') + '. Pick another year to change it.' : '') : af.ok ? 'Prices adjusted from the ' + esc(baseYear()) + ' valuation.' : `Outside the years Claude priced. <button type="button">Price a ${esc(by)} properly</button>`;
+  $('avg').textContent = age != null ? `UK average for a ${K().noun} this age: about ${(Math.max(1,age)*K().avg).toLocaleString('en-GB')} miles (${K().avg.toLocaleString('en-GB')} a year).` : '';
+  if (!S.val){
+    $('mid').textContent = '\u2026'; $('mid').className = 'big skel';
+    $('rng').textContent = 'Working out prices';
+    ['trade','priv','dealer','wn','nt'].forEach(i => $(i).textContent = '—');
+    ['wnN','ntN'].forEach(i => $(i).textContent = '');
+    $('moreC').hidden = true; draw(); renderLinks(); return;
+  }
+  const v = at(m), r = S.val;
+  $('mid').className = 'big';
+  $('mid').textContent = fmt(v.mid*k);
+  $('rng').textContent = `Typical range ${fmt(v.low*k)} \u2013 ${fmt(v.high*k)}`;
+  $('priv').textContent = fmt(v.mid*k);
+  $('trade').textContent = fmt(v.mid*k*r.trade_ratio);
+  $('dealer').textContent = fmt(v.mid*k*r.dealer_ratio);
+  const w = r.rrp_when_new || {};
+  $('wnL').textContent = 'Price when new' + (baseYear() ? ' (' + baseYear() + ')' : '');
+  $('wn').textContent = num(w.low) ? (num(w.high) && w.high !== w.low ? fmt(w.low) + ' \u2013 ' + fmt(w.high) : fmt(w.low)) : '—';
+  $('wnN').textContent = w.note ? String(w.note) : '';
+  const n = r.new_today || {};
+  const np = num(n.from) ? 'from ' + fmt(n.from) + (num(n.to) && n.to !== n.from ? ' to ' + fmt(n.to) : '') : '';
+  $('nt').textContent = np || (n.name ? '—' : 'No equivalent');
+  $('ntN').textContent = n.name ? (n.available === false ? 'No longer sold new. Nearest today: ' : '') + n.name + (n.note ? '. ' + n.note : '') : (n.available === false ? 'No longer sold new.' : '');
+  $('sum').textContent = r.summary ? String(r.summary) : '';
+  $('watch').innerHTML = (Array.isArray(r.watch_for) ? r.watch_for : []).filter(Boolean).slice(0,4).map(x => `<li>${esc(x)}</li>`).join('');
+  const src = (Array.isArray(r.sources) ? r.sources : []).filter(s => typeof s?.url === 'string' && s.url.startsWith('https://') && s.url.length > 10).slice(0,3);
+  $('src').innerHTML = src.length ? 'Sources: ' + src.map(s => `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title || new URL(s.url).hostname)}</a>`).join('') : '';
+  $('moreC').hidden = !(r.summary || $('watch').children.length);
+  draw(); renderLinks();
+}
+
+function draw(){
+  const svg = $('curve'), w = svg.clientWidth || 320, h = 150;
+  svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+  if (!S.val){ svg.innerHTML = `<text x="${w/2}" y="${h/2}" text-anchor="middle" font-size="14" fill="currentColor" opacity=".5">Value curve appears here</text>`; return; }
+  const k = COND[S.cond][0] * ageFactor().f, max = K().max, pts = [];
+  for (let m = 0; m <= max; m += max/50) pts.push([m, at(m)]);
+  const top = Math.max(...pts.map(p => p[1].high)) * k * 1.08;
+  const L = 6, R = 6, T = 8, B = 24;
+  const X = m => L + (w - L - R) * m / max, Y = v => T + (h - T - B) * (1 - v * k / top);
+  const band = 'M' + pts.map(p => X(p[0]).toFixed(1) + ' ' + Y(p[1].high).toFixed(1)).join('L') + 'L' + pts.slice().reverse().map(p => X(p[0]).toFixed(1) + ' ' + Y(p[1].low).toFixed(1)).join('L') + 'Z';
+  const line = 'M' + pts.map(p => X(p[0]).toFixed(1) + ' ' + Y(p[1].mid).toFixed(1)).join('L');
+  const cur = at(S.miles), cx = X(S.miles), cy = Y(cur.mid);
+  const ticks = K().ticks.map((t,i,a) => `<text x="${X(t)}" y="${h-6}" font-size="13" fill="currentColor" opacity=".6" text-anchor="${i===0?'start':i===a.length-1?'end':'middle'}">${t ? t/1000 + 'k' : '0'}</text>`).join('');
+  svg.innerHTML = `<path d="${band}" fill="#ffd21f" fill-opacity=".28"/><path d="${line}" fill="none" stroke="currentColor" stroke-width="2.5"/><line x1="${cx}" x2="${cx}" y1="${T}" y2="${h-B}" stroke="currentColor" stroke-dasharray="3 4" opacity=".5"/><circle cx="${cx}" cy="${cy}" r="7" fill="#ffd21f" stroke="currentColor" stroke-width="2.5"/>${ticks}`;
+}
+const ro = new ResizeObserver(draw); ro.observe($('curve'));
+
+$('miles').addEventListener('input', e => { S.miles = +e.target.value; renderVal(); });
+$('presets').addEventListener('click', e => { const b = e.target.closest('button'); if (b){ S.miles = +b.dataset.m; renderVal(); } });
+$('cond').addEventListener('click', e => { const b = e.target.closest('button'); if (b){ S.cond = b.dataset.c; renderVal(); } });
+$('fix').addEventListener('submit', e => {
+  e.preventDefault();
+  const t = $('car').value.trim(); if (!t || !sample) return;
+  setKind($('fixkind').value);
+  S.car = t; S.override = t; renderId(); value();
+});
+
+/* ---------- history (this device only) ---------- */
+function load(){ try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; } }
+function save(){
+  let h = load().filter(x => x.t !== S.t);
+  h.unshift({t:S.t, thumb:S.thumb, id:S.id, val:S.val, car:S.car, override:S.override, kind:S.kind || 'car', reg:S.reg || '', regInfo:S.regInfo || null, regSrc:S.regSrc || null});
+  h = h.slice(0, 12);
+  for (let n = h.length; n > 0; n = Math.floor(n/2)) { try { localStorage.setItem(KEY, JSON.stringify(h.slice(0,n))); break; } catch {} }
+  renderHist();
+}
+function renderHist(){
+  const h = load();
+  $('empty').hidden = !!h.length; $('clear').hidden = !h.length;
+  $('hist').innerHTML = h.map((x,i) => {
+    const d = x.id || {}, nm = x.override || [d.make, d.model, d.variant].filter(Boolean).join(' ') || 'Unknown';
+    const dm = (KIND[x.kind] || KIND.car).def, v = x.val?.used?.find(p => p.miles === dm) || x.val?.used?.find(p => p.miles === 100000) || x.val?.used?.[0];
+    return `<button type="button" data-i="${i}">${x.thumb ? `<img alt="" data-i="${i}">` : `<span class="pt">${esc(x.reg || 'No photo')}</span>`}<div><b>${esc(nm)}</b>${esc(d.best_year || '')}${v ? ' \u00b7 ' + esc(fmt(v.mid)) + ' at ' + esc(v.miles/1000) + 'k' : ''}</div></button>`;
+  }).join('');
+  $('hist').querySelectorAll('img').forEach(im => { const t = h[+im.dataset.i]?.thumb; if (typeof t === 'string' && t.startsWith('data:image/')) im.src = t; });
+}
+$('hist').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const x = load()[+b.dataset.i]; if (!x) return;
+  ctl?.abort();
+  setKind(x.kind || 'car');
+  S = {...S, year:null, t:x.t, thumb:x.thumb, id:x.id, val:x.val, car:x.car, override:x.override || '', reg:x.reg || '', regInfo:x.regInfo || null, regSrc:x.regSrc || null};
+  showPhoto(x.thumb); $('regman').hidden = true; status(''); renderId(); renderVal(); $('res').hidden = false;
+  scrollTo({top:0, behavior:'smooth'});
+});
+$('clear').addEventListener('click', () => { try { localStorage.removeItem(KEY); } catch {} renderHist(); });
+
+/* ---------- boot, keep state across page updates ---------- */
+function start(d){
+  if (d && d.S) S = {...S, ...d.S};
+  if (typeof S.kw === 'string') $('kw').value = S.kw;
+  if (typeof S.yr === 'boolean') $('yr').checked = S.yr;
+  if (S.thumb) showPhoto(S.thumb);
+  if (S.id){ renderId(); renderVal(); $('res').hidden = false; } else renderVal();
+  renderHist();
+}
+start({});
+}
+</script>
+</body>
+</html>
