@@ -181,6 +181,13 @@ input[type=range]{width:100%;margin:20px 0 4px;height:44px;accent-color:var(--y)
 .links a span{font-weight:500;font-size:14px;color:var(--mute);overflow-wrap:anywhere}
 .links a:first-child{background:var(--y);border-color:var(--y);color:#111}.links a:first-child span{color:#333}
 .note{font-size:14px;color:var(--mute);margin:10px 0 0}
+.more-sale{margin-top:18px;border-top:1px solid var(--line);padding-top:16px}
+.more-sale .btn{width:100%}
+.sale{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:10px}
+.sale a{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;color:var(--ink);text-decoration:none}
+.sale b{font-size:16px}.sale .pr{font:800 22px "Barlow Condensed",sans-serif;text-align:right}
+.sale span{font-size:14px;color:var(--mute)}
+#moreAlso a{color:inherit;margin-right:12px}
 </style>
 <section id="res" class="res" hidden><div class="wrap">
   <div class="grid">
@@ -233,6 +240,12 @@ input[type=range]{width:100%;margin:20px 0 4px;height:44px;accent-color:var(--y)
     <input id="kw" autocomplete="off" placeholder="e.g. manual, red, full service history">
     <label class="tick"><input type="checkbox" id="yr" checked> Same year (give or take one on AutoTrader)</label>
     <div class="links" id="links"></div>
+    <div class="more-sale">
+      <button type="button" class="btn" id="moreBtn">Search other sites</button>
+      <p class="note" id="moreNote">Has Claude search the web for adverts on dealer sites, PistonHeads, Motors, CarGurus and more. Takes up to a minute.</p>
+      <ul id="moreList" class="sale"></ul>
+      <p class="note" id="moreAlso"></p>
+    </div>
     <p class="note">Opens each site's own search. Results depend on what's listed today.</p>
   </div>
   <div class="card more" id="moreC" hidden>
@@ -548,10 +561,12 @@ function renderLinks(){
   const L = [
     ['AutoTrader', 'https://www.autotrader.co.uk/' + (S.kind === 'bike' ? 'bike' : 'car') + '-search?' + at],
     ['eBay', 'https://www.ebay.co.uk/sch/i.html?' + new URLSearchParams({_nkw:text, _sacat:S.kind === 'bike' ? '422' : '9801'})],
-    ['Gumtree', 'https://www.gumtree.com/search?' + new URLSearchParams({search_category:S.kind === 'bike' ? 'motorbikes-scooters' : 'cars', q:text})]
+    ['Gumtree', 'https://www.gumtree.com/search?' + new URLSearchParams({search_category:S.kind === 'bike' ? 'motorbikes-scooters' : 'cars', q:text})],
+    ['Facebook', 'https://www.facebook.com/marketplace/search/?' + new URLSearchParams({query:text})]
   ];
   $('links').innerHTML = L.map(([n,u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${n}<span>${esc(text)}</span></a>`).join('');
   S.kw = $('kw').value; S.yr = $('yr').checked;
+  renderMore();
 }
 $('kw').addEventListener('input', renderLinks);
 $('yr').addEventListener('change', renderLinks);
@@ -627,6 +642,48 @@ function drawHistory(){
   svg.innerHTML = `<path d="${area}" fill="#ffd21f" fill-opacity=".25"/><path d="${line}" fill="none" stroke="currentColor" stroke-width="2.5"/>${dots}${lab(0,'start')}${lab(p.length-1,'end')}${ticks}`;
 }
 const ro2 = new ResizeObserver(drawHistory); ro2.observe($('hchart'));
+
+/* ---------- listings on other sites ---------- */
+const httpsUrl = u => typeof u === 'string' && /^https:\/\/[^\s"'<>]+\.[^\s"'<>]+$/.test(u);
+function moreKey(){ return [S.t, S.override || S.car, selYear(), ($('kw').value || '').trim(), $('yr').checked].join('|'); }
+function renderMore(){
+  const m = S.more && S.more.key === moreKey() ? S.more : null;
+  const list = m ? m.listings : [];
+  $('moreList').innerHTML = list.map(x => {
+    const bits = [x.miles ? Number(x.miles).toLocaleString('en-GB') + ' miles' : '', x.location, x.site].filter(Boolean).map(esc).join(' \u00b7 ');
+    return `<li><a href="${esc(x.url)}" target="_blank" rel="noopener"><b>${esc(x.title || 'Listing')}</b><span class="pr">${x.price ? esc(fmt(x.price)) : ''}</span><span>${bits}</span></a></li>`;
+  }).join('');
+  const also = m ? m.other : [];
+  $('moreAlso').innerHTML = also.length ? 'Also browse: ' + also.map(o => `<a href="${esc(o.url)}" target="_blank" rel="noopener">${esc(o.name || new URL(o.url).hostname)}</a>`).join('') : '';
+  if (m) $('moreNote').textContent = list.length ? 'Found ' + list.length + ' advert' + (list.length === 1 ? '' : 's') + '. Check each one: adverts sell fast.' : 'No adverts found on other sites right now.' + (m.note ? ' ' + m.note : '');
+  else $('moreNote').textContent = 'Has Claude search the web for adverts on dealer sites, PistonHeads, Motors, CarGurus and more. Takes up to a minute.';
+}
+const morePrompt = () => {
+  const y = selYear(), kw = ($('kw').value || '').trim(), n = K().noun;
+  return `Find current UK for-sale adverts for this ${n}: ${S.override || S.car}${$('yr').checked && y ? ' (model year ' + y + ', or a year either side)' : ''}${kw ? '. Also matching: ' + kw : ''}. Today is ${today}.
+Search the web for adverts on sites OTHER than AutoTrader, eBay and Gumtree: for example dealer and main-dealer websites, PistonHeads, Motors.co.uk, CarGurus, Cinch, Exchange and Mart, Car & Classic, Facebook Marketplace, owners' club classifieds${S.kind === 'bike' ? ', motorbike dealers and bike classifieds' : ''}.
+Only include adverts you actually saw in the search results, with the advert's real URL. Never invent a listing, price, mileage or URL. Use null for anything the advert doesn't show.
+Reply with only one JSON object:
+{"listings":[{"title":"2018 Ford Fiesta ST-2 1.5","price":11995,"miles":42000,"location":"Leeds","site":"PistonHeads","url":"https://"}],"other_sites":[{"name":"PistonHeads","url":"https://"}],"note":""}
+Up to 8 listings. other_sites: up to 4 search or category pages on other sites with more of these for sale.`;
+};
+$('moreBtn').addEventListener('click', async () => {
+  if (!sample || !(S.override || S.car)) return;
+  const b = $('moreBtn'), key = moreKey();
+  b.disabled = true; b.textContent = 'Searching\u2026';
+  $('moreNote').textContent = 'Searching other sites\u2026 this can take a minute.';
+  try {
+    const r = await sample.json(morePrompt(), {webSearch:true});
+    const listings = (Array.isArray(r?.listings) ? r.listings : []).filter(x => httpsUrl(x?.url)).slice(0, 8)
+      .map(x => ({title:x.title ? String(x.title) : '', price:num(x.price), miles:num(x.miles), location:x.location ? String(x.location) : '', site:x.site ? String(x.site) : '', url:x.url}));
+    const other = (Array.isArray(r?.other_sites) ? r.other_sites : []).filter(o => httpsUrl(o?.url)).slice(0, 4).map(o => ({name:o.name ? String(o.name) : '', url:o.url}));
+    S.more = {key, listings, other, note: r?.note ? String(r.note) : ''};
+    renderMore();
+  } catch(e){
+    if (e?.code === 'unauthorized') fail(e, () => $('moreBtn').click());
+    else $('moreNote').textContent = (ERR[e?.code] || 'That search didn\u2019t work.') + ' Tap to try again.';
+  } finally { b.disabled = false; b.textContent = 'Search other sites'; }
+});
 
 /* ---------- maths ---------- */
 function at(m){
