@@ -68,9 +68,9 @@ export default async function handler(req, res) {
   content.push({ type: 'text', text: prompt });
 
   const messages = [{ role: 'user', content }];
-  const body = { model: MODEL, max_tokens: 4000, messages };
+  const body = { model: MODEL, max_tokens: 6000, messages };
   if (webSearch) {
-    body.tools = [{ type: 'web_search_20250305', name: 'web_search', max_uses: 4, user_location: { type: 'approximate', country: 'GB' } }];
+    body.tools = [{ type: 'web_search_20250305', name: 'web_search', max_uses: 5, user_location: { type: 'approximate', country: 'GB' } }];
   }
 
   try {
