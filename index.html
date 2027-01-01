@@ -181,7 +181,12 @@ input[type=range]{width:100%;margin:20px 0 4px;height:44px;accent-color:var(--y)
 .hinfo .tagb.est{background:transparent;color:var(--ink);border:1px solid var(--line)}
 .hinfo p{margin:8px 0 0}
 .hinfo .chg{font-weight:700}.hinfo .chg.dn{color:var(--red)}
-.hinfo .srcb{font-size:14px;color:var(--mute)}.hinfo .srcb a{color:inherit}
+.hinfo .srcb{font-size:14px;color:var(--mute)}
+.hinfo h4,.how summary{font:700 15px Barlow,sans-serif;margin:12px 0 0}
+.ev{margin:6px 0 0;padding-left:20px;font-size:15px}.ev li{margin:3px 0}.ev a{color:inherit}
+.how{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
+.how summary{cursor:pointer;min-height:44px;display:flex;align-items:center;margin:0}
+.how p{margin:6px 0 0}.hinfo .srcb a{color:inherit}
 .shop{margin-top:18px}
 .shop h2{font-size:28px;font-weight:800;margin-bottom:12px}
 .shop>label{display:block;font-weight:600;font-size:15px;margin-bottom:6px}
@@ -233,6 +238,7 @@ input[type=range]{width:100%;margin:20px 0 4px;height:44px;accent-color:var(--y)
         <div class="mid"><span>Private sale</span><b id="priv">—</b></div>
         <div><span>Dealer price</span><b id="dealer">—</b></div>
       </div>
+      <details class="how" id="howC" hidden><summary>How was this price worked out?</summary><p id="howT"></p><ul id="howE"></ul></details>
     </div>
   </div>
   <div class="card hist10" id="histC" hidden>
@@ -435,8 +441,8 @@ ${S.car}
 ${extra}
 Look up current UK prices and listings if you can. Assume good condition, full service history, private sale.
 Reply with only one JSON object, like this:
-{"year":2018,"rrp_when_new":{"low":30000,"high":34000,"note":"short note on trims"},"new_today":{"available":true,"name":"2026 Volkswagen Golf GTI","from":38000,"to":42000,"note":""},"used":${used},"by_year":[{"year":2015,"mid":0},{"year":2016,"mid":0}],"history":[{"year":2018,"value":0,"basis":"guide","why":"","source":{"title":"","url":"https://","price":0,"date":"","miles":null}},{"year":2019,"value":0,"basis":"estimate","why":"","source":null}],"trade_ratio":0.82,"dealer_ratio":1.12,"summary":"","watch_for":["",""],"sources":[{"title":"","url":"https://"}]}
-Rules: "used" values are for the year stated, at exactly those mileages, and mid must fall as mileage rises. If the model is no longer sold new, set new_today.available false, put the nearest current equivalent or successor in name with its prices, or null name if there is none. history traces what this exact car (the year stated) was worth in each calendar year from the year it was first sold (or ${now.getFullYear()-10} if later) up to ${now.getFullYear()}: the typical UK private-sale price at the time, at the mileage usual for its age then; for its first year use the new price. Base it on past price guides, archived listings and this model's known depreciation; the last value must match today's value at average mileage. For each history year set basis to "sale" only for a recorded sold price you actually found (auction result, sold listing), "advert" for an asking price in an advert you found, "guide" for a published valuation or price-guide figure you found, or "estimate" when it is your own estimate. Be honest: never call something a sale unless you saw it. why is under 25 words explaining this year's value and the rise or fall from the year before, and what it is based on. source is {title, url, price, date, miles} for the sale, advert or guide you used (null for estimates, and null fields for anything not shown). by_year gives the private mid price at ${K().def} miles for each model year of this model (same name, any generation) from 8 years before to 8 years after the year stated, skipping years it was not sold and years after ${now.getFullYear()}; include the year stated. trade_ratio is a typical part-exchange offer divided by private mid; dealer_ratio is typical forecourt price divided by private mid. summary is 1-2 sentences on how this ${n} holds its value. watch_for is 3 common faults or checks, each under 12 words. sources: up to 3 real pages you used, or [].`;
+{"year":2018,"rrp_when_new":{"low":30000,"high":34000,"note":"short note on trims"},"new_today":{"available":true,"name":"2026 Volkswagen Golf GTI","from":38000,"to":42000,"note":""},"used":${used},"by_year":[{"year":2015,"mid":0},{"year":2016,"mid":0}],"history":[{"year":2018,"value":0,"basis":"guide","why":"","reasoning":"","evidence":[{"text":"","url":"https://"}],"source":{"title":"","url":"https://","price":0,"date":"","miles":null}},{"year":2019,"value":0,"basis":"estimate","why":"","reasoning":"","evidence":[],"source":null}],"method":{"summary":"","evidence":[{"text":"2019 Golf GTI, 48,000 miles, advertised at 16995 on PistonHeads","url":"https://"}]},"trade_ratio":0.82,"dealer_ratio":1.12,"summary":"","watch_for":["",""],"sources":[{"title":"","url":"https://"}]}
+Rules: "used" values are for the year stated, at exactly those mileages, and mid must fall as mileage rises. If the model is no longer sold new, set new_today.available false, put the nearest current equivalent or successor in name with its prices, or null name if there is none. history traces what this exact car (the year stated) was worth in each calendar year from the year it was first sold (or ${now.getFullYear()-10} if later) up to ${now.getFullYear()}: the typical UK private-sale price at the time, at the mileage usual for its age then; for its first year use the new price. Base it on past price guides, archived listings and this model's known depreciation; the last value must match today's value at average mileage. For each history year set basis to "sale" only for a recorded sold price you actually found (auction result, sold listing), "advert" for an asking price in an advert you found, "guide" for a published valuation or price-guide figure you found, or "estimate" when it is your own estimate. Be honest: never call something a sale unless you saw it. why is under 25 words explaining this year's value and the rise or fall from the year before, and what it is based on. reasoning is 2-4 plain sentences on how you reached that year's value: which sales, adverts or price guides for this or similar vehicles you used (give their year, mileage and price), how you adjusted from them (mileage, age, condition, spec), and the depreciation rate you assumed; if you found nothing specific for that year, say so plainly and explain what you based it on instead. evidence is up to 3 short items you actually found that support it, each {text, url} (url null if none). method explains today's used value the same way: summary is 3-5 sentences, evidence up to 4 items. Never invent evidence. source is {title, url, price, date, miles} for the sale, advert or guide you used (null for estimates, and null fields for anything not shown). by_year gives the private mid price at ${K().def} miles for each model year of this model (same name, any generation) from 8 years before to 8 years after the year stated, skipping years it was not sold and years after ${now.getFullYear()}; include the year stated. trade_ratio is a typical part-exchange offer divided by private mid; dealer_ratio is typical forecourt price divided by private mid. summary is 1-2 sentences on how this ${n} holds its value. watch_for is 3 common faults or checks, each under 12 words. sources: up to 3 real pages you used, or [].`;
 };
 
 async function identify(blob){
@@ -627,8 +633,22 @@ function histPts(){
     let basis = BASIS[p?.basis] ? p.basis : 'estimate';
     const url = src && httpsUrl(src.url) ? src.url : null;
     if (isReal(basis) && !url && !src?.title) basis = 'estimate';
-    return {y:num(p?.year), v:num(p?.value), basis, why: p?.why ? String(p.why) : '', src: src ? {title: src.title ? String(src.title) : '', url, price:num(src.price), date: src.date ? String(src.date) : '', miles:num(src.miles)} : null};
+    return {y:num(p?.year), v:num(p?.value), basis, why: p?.why ? String(p.why) : '', reasoning: p?.reasoning ? String(p.reasoning) : '', evidence: p?.evidence, src: src ? {title: src.title ? String(src.title) : '', url, price:num(src.price), date: src.date ? String(src.date) : '', miles:num(src.miles)} : null};
   }).filter(p => p.y && p.v > 0 && p.y <= now.getFullYear() && !seen.has(p.y) && seen.add(p.y)).sort((a,b) => a.y - b.y).slice(-11);
+}
+function evItems(ev){
+  return (Array.isArray(ev) ? ev : []).filter(x => x && x.text).slice(0, 4)
+    .map(x => `<li>${httpsUrl(x.url) ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.text)}</a>` : esc(x.text)}</li>`).join('');
+}
+function evList(ev){ const li = evItems(ev); return li ? '<h4>Based on</h4><ul class="ev">' + li + '</ul>' : ''; }
+function renderHow(){
+  const m = S.val?.method;
+  const ok = m && (m.summary || (Array.isArray(m.evidence) && m.evidence.length));
+  $('howC').hidden = !ok;
+  if (!ok) return;
+  $('howT').textContent = m.summary ? String(m.summary) : '';
+  $('howE').className = 'ev';
+  $('howE').innerHTML = evItems(m.evidence);
 }
 function renderHistory(){
   const p = histPts();
@@ -664,7 +684,7 @@ function renderInfo(p){
     const t = esc(q.src.title || (q.src.url ? new URL(q.src.url).hostname : 'source'));
     src = `<p class="srcb">${bits ? bits + '. ' : ''}Source: ${q.src.url ? `<a href="${esc(q.src.url)}" target="_blank" rel="noopener">${t}</a>` : t}</p>`;
   } else src = '<p class="srcb">No sale or advert found for this year, so this is Claude\u2019s prediction from how this model usually loses value.</p>';
-  $('hinfo').innerHTML = `<h3>${esc(q.y)} \u00b7 ${esc(fmt(q.v))} <span class="tagb ${isReal(q.basis) ? '' : 'est'}">${esc(BASIS[q.basis])}</span></h3>${chg}${q.why ? `<p>${esc(q.why)}</p>` : ''}${src}`;
+  $('hinfo').innerHTML = `<h3>${esc(q.y)} \u00b7 ${esc(fmt(q.v))} <span class="tagb ${isReal(q.basis) ? '' : 'est'}">${esc(BASIS[q.basis])}</span></h3>${chg}${q.why ? `<p>${esc(q.why)}</p>` : ''}${q.reasoning ? `<h4>How Claude worked it out</h4><p>${esc(q.reasoning)}</p>` : ''}${evList(q.evidence)}${src}`;
 }
 function drawHistory(){
   const svg = $('hchart'), p = histPts();
@@ -798,7 +818,7 @@ function renderVal(){
     $('rng').textContent = 'Working out prices';
     ['trade','priv','dealer','wn','nt'].forEach(i => $(i).textContent = '—');
     ['wnN','ntN'].forEach(i => $(i).textContent = '');
-    $('moreC').hidden = true; $('histC').hidden = true; draw(); renderLinks(); return;
+    $('moreC').hidden = true; $('histC').hidden = true; $('howC').hidden = true; draw(); renderLinks(); return;
   }
   const v = at(m), r = S.val;
   $('mid').className = 'big';
@@ -820,7 +840,7 @@ function renderVal(){
   const src = (Array.isArray(r.sources) ? r.sources : []).filter(s => typeof s?.url === 'string' && s.url.startsWith('https://') && s.url.length > 10).slice(0,3);
   $('src').innerHTML = src.length ? 'Sources: ' + src.map(s => `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title || new URL(s.url).hostname)}</a>`).join('') : '';
   $('moreC').hidden = !(r.summary || $('watch').children.length);
-  draw(); renderLinks(); renderHistory();
+  draw(); renderLinks(); renderHistory(); renderHow();
 }
 
 function draw(){
